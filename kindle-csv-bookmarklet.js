@@ -14,6 +14,9 @@
   const BATCH_SIZE = 500;  // items per request; Amazon accepts at least 1000
   const PARALLEL = 4;      // concurrent requests
   const RETRIES = 3;
+  // Page that finds duplicates; it reads the list from #kindle=<gzip, base64>.
+  // The part after # never reaches the server.
+  const DUPLICATES_URL = 'https://blaut.biz/duplikaty.html';
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const waitFor = async (test, ms) => {
@@ -54,7 +57,8 @@
     + '<div data-k="msg">Przygotowanie…</div>'
     + '<div style="height:8px;background:rgb(230,230,230);border-radius:4px;margin:10px 0;overflow:hidden"><div data-k="bar" style="height:100%;width:0;background:rgb(255,153,0);transition:width .3s"></div></div>'
     + '<div data-k="stat" style="font-size:12px;color:rgb(90,90,90)"></div>'
-    + '<button data-k="btn" style="margin-top:10px;padding:6px 12px;border:1px solid rgb(180,180,180);border-radius:6px;background:rgb(245,245,245);cursor:pointer">Zatrzymaj i zapisz</button>';
+    + '<button data-k="btn" style="margin-top:10px;padding:6px 12px;border:1px solid rgb(180,180,180);border-radius:6px;background:rgb(245,245,245);cursor:pointer">Zatrzymaj i zapisz</button>'
+    + '<button data-k="dup" hidden style="margin:10px 0 0 6px;padding:6px 12px;border:1px solid rgb(255,153,0);border-radius:6px;background:rgb(255,153,0);color:rgb(17,17,17);font-weight:600;cursor:pointer">Otwórz w Duplikatach ↗</button>';
   document.body.appendChild(box);
   const ui = k => box.querySelector('[data-k="' + k + '"]');
 
@@ -70,12 +74,14 @@
   const startedAt = Date.now();
   const elapsed = () => formatTime((Date.now() - startedAt) / 1000);
 
-  const saveCsv = () => {
+  const buildCsv = () => {
     const esc = v => '"' + String(v).replace(/"/g, '""') + '"';
     const head = ['Tytuł', 'Autor', 'Rozmiar', 'Data dodania', 'Liczba urządzeń', 'Urządzenia', 'Kolekcje', 'Przeczytane', 'ID'];
-    const csv = [head, ...rows.values()].map(r => r.map(esc).join(';')).join('\n');
+    return [head, ...rows.values()].map(r => r.map(esc).join(';')).join('\n');
+  };
+  const saveCsv = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+    a.href = URL.createObjectURL(new Blob(['﻿' + buildCsv()], { type: 'text/csv;charset=utf-8' }));
     a.download = 'kindle-lista.csv';
     document.body.appendChild(a);
     a.click();
@@ -263,6 +269,21 @@
     ui('msg').textContent = 'Błąd: ' + e.message;
     if (rows.size) saveCsv();
   } finally {
+    // The link is packed in advance: a popup is allowed only straight from a click.
+    if (rows.size) {
+      try {
+        const packed = await new Response(new Blob([buildCsv()]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+        const dataUrl = await new Promise((ok, fail) => {
+          const r = new FileReader();
+          r.onload = () => ok(r.result);
+          r.onerror = () => fail(r.error);
+          r.readAsDataURL(packed);
+        });
+        const link = DUPLICATES_URL + '#kindle=' + dataUrl.slice(dataUrl.indexOf(',') + 1);
+        ui('dup').hidden = false;
+        ui('dup').onclick = () => window.open(link, '_blank', 'noopener');
+      } catch (e) { /* the CSV file is still saved */ }
+    }
     window.__kindleExport = false;
     finished = true;
     ui('btn').disabled = false;

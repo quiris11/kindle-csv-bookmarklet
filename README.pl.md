@@ -48,10 +48,21 @@ Skryptozakładka, która eksportuje całą bibliotekę Kindle ze strony Amazon *
 3. Poczekaj, aż lista się wczyta.
 4. Kliknij skryptozakładkę.
 5. Plik `kindle-lista.csv` pobierze się automatycznie, zwykle po kilku sekundach.
+6. Opcjonalnie: kliknij **Otwórz w Duplikatach**, żeby otworzyć listę w [`duplikaty.html`](duplikaty.html), która szuka prawdopodobnych duplikatów (patrz niżej).
 
 Eksportowana jest tylko lista widoczna na stronie. Po uruchomieniu lista przeskoczy na sąsiednią stronę. To zamierzone: skryptozakładka raz klika przycisk strony, żeby poznać parametry, których używa strona.
 
 Jeśli lista mieści się na jednej stronie (*Showing All (N)*, np. po wyszukiwaniu), nie ma przycisku strony. Skryptozakładka buduje wtedy zapytanie na podstawie adresu strony. Na razie działa to dla **Docs** i **Books**. Dla innych list mieszczących się na jednej stronie (Audiobooks, Dictionaries & User Guides, małe kolekcje) pokazuje komunikat.
+
+## Szukanie duplikatów
+
+[`duplikaty.html`](duplikaty.html) to samodzielna strona, która szuka podobnych par tytuł + autor (dopasowanie rozmyte) w liście CSV albo porównuje dwie listy (np. Kindle i Legimi). Możesz otworzyć ją z dysku i wczytać plik CSV albo umieścić na własnym serwerze, a wtedy skryptozakładka otworzy ją z już wczytaną listą:
+
+1. Wrzuć `duplikaty.html` na własny serwer (HTTPS).
+2. Wpisz jej adres w `DUPLICATES_URL` w `kindle-csv-bookmarklet.js` i uruchom `./build.sh`.
+3. Po eksporcie kliknij **Otwórz w Duplikatach**.
+
+Przeglądarka nie pozwala stronie internetowej otworzyć pliku z dysku, dlatego do działania tego przycisku strona musi być na serwerze. Decyzje („nie duplikat”, „rozwiązane”) przeglądarka zapisuje osobno dla każdego adresu strony; do przeniesienia służy eksport/import decyzji na stronie.
 
 ## Alternatywa: uruchomienie z konsoli DevTools
 
@@ -83,6 +94,8 @@ Jeśli nie chcesz używać zakładki, otwórz DevTools (`F12`) i wklej do zakła
 
 Wszystko dzieje się w karcie przeglądarki. Skryptozakładka wysyła zapytania wyłącznie do amazon.com, do tych samych endpointów, których używa strona, w ramach Twojej bieżącej sesji. Nie łączy się z żadnymi zewnętrznymi serwerami, a Twoje dane nie opuszczają komputera inaczej niż jako pobrany plik.
 
+Przycisk **Otwórz w Duplikatach** przekazuje listę do `duplikaty.html` spakowaną (gzip) w części adresu po znaku `#`. Przeglądarka nigdy nie wysyła tej części do serwera, a strona usuwa ją z paska adresu zaraz po odczytaniu.
+
 ## Zgodność
 
 - Sprawdzone w przeglądarkach opartych na Chromium na amazon.com.
@@ -95,6 +108,7 @@ Wszystko dzieje się w karcie przeglądarki. Skryptozakładka wysyła zapytania 
 |---|---|
 | [`kindle-csv-bookmarklet.js`](kindle-csv-bookmarklet.js) | Czytelne źródło z komentarzami. Zmiany wprowadzaj tutaj. |
 | [`kindle-csv-bookmarklet.txt`](kindle-csv-bookmarklet.txt) | Skondensowana skryptozakładka generowana przez `build.sh`. Nie edytuj ręcznie. |
+| [`duplikaty.html`](duplikaty.html) | Wyszukiwarka duplikatów; czyta listę z `#kindle=` albo z pliku CSV. |
 | [`build.sh`](build.sh) | Minifikuje źródło narzędziem [terser](https://terser.org/) (przez `npx`, wymaga Node.js) i dodaje przedrostek `javascript:`. |
 
 Po zmianie źródła uruchom `./build.sh` i zatwierdź oba pliki.

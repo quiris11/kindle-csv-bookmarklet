@@ -1,0 +1,946 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duplikaty książek</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --text: #1d1d1f; --muted: #6b6b70;
+    --border: #e2e0da; --accent: #c45a1a; --accent-text: #fff;
+    --hi: #fff3d6; --ok: #2f7d4f; --warn: #a15c00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17171a; --card: #222226; --text: #ececee; --muted: #9a9aa2;
+      --border: #34343a; --accent: #e07a3a; --accent-text: #111;
+      --hi: #3a3220; --ok: #6cc08f; --warn: #e3a35a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 20px 16px 12px; max-width: 1100px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .sub { color: var(--muted); margin: 0; }
+  main { max-width: 1100px; margin: 0 auto; padding: 0 16px 40px; }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+  button, .btn { font: inherit; border: 1px solid var(--border); background: var(--card); color: var(--text);
+    border-radius: 7px; padding: 6px 12px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  button.primary, .btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  button:hover, .btn:hover { filter: brightness(0.95); }
+  label { display: inline-flex; gap: 6px; align-items: center; }
+  input[type=range] { width: 160px; }
+  input[type=search] { font: inherit; padding: 6px 10px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); min-width: 220px; }
+  #drop { border: 2px dashed var(--border); border-radius: 10px; padding: 18px; text-align: center; color: var(--muted); }
+  #drop.over { border-color: var(--accent); color: var(--text); }
+  .stats { color: var(--muted); }
+  .group { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+  .ghead { display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 8px 14px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+  .score { font-weight: 700; color: var(--text); }
+  .tag { font-size: 12px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--border); margin-left: 6px; }
+  .tag.exact { color: var(--ok); border-color: var(--ok); }
+  .tag.vol { color: var(--warn); border-color: var(--warn); }
+  .search { display: flex; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--hi); }
+  .search input { flex: 1; min-width: 0; font: inherit; padding: 6px 10px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text); }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 8px 14px; vertical-align: top; border-top: 1px solid var(--border); }
+  tr:first-child td { border-top: 0; }
+  .t { font-weight: 600; }
+  .a { color: var(--muted); }
+  .meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .act { text-align: right; width: 1%; white-space: nowrap; }
+  .empty { text-align: center; color: var(--muted); padding: 30px; }
+  .decided { opacity: .5; }
+  .tabs { display: flex; gap: 4px; max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+  .tabs button { border-radius: 8px 8px 0 0; border-bottom: 0; padding: 8px 16px; color: var(--muted); }
+  .tabs button.active { background: var(--card); color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+  .files2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .drop2 { border: 2px dashed var(--border); border-radius: 10px; padding: 14px; text-align: center; color: var(--muted); }
+  .drop2.over { border-color: var(--accent); color: var(--text); }
+  .drop2 .lbl { font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .cmp th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px 14px; border-bottom: 1px solid var(--border); }
+  .cmp td { border-top: 1px solid var(--border); }
+  .cmp td.sc { width: 1%; white-space: nowrap; font-weight: 700; }
+  .cmp tr.cont td.left { visibility: hidden; }
+  .cmp td.ck, .cmp th.ck { width: 1%; padding-right: 0; }
+  .cmp input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; }
+  .cmp tr.off td:not(.ck) { opacity: .4; }
+  .cmp td.idc { width: 1%; white-space: nowrap; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+  .scroll { overflow-x: auto; }
+  .cmp td.eng { width: 1%; white-space: nowrap; }
+  .cmp td.eng a, .cmp td.eng button { font-size: 13px; padding: 3px 9px; }
+  .cmp tr.cont td.eng > * { display: none; }
+  details.panel summary { cursor: pointer; font-weight: 600; }
+  .engine-list { list-style: none; margin: 10px 0; padding: 0; }
+  .engine-list li { display: flex; gap: 10px; align-items: center; justify-content: space-between;
+    padding: 8px 0; border-top: 1px solid var(--border); }
+  .engine-list li.off { opacity: .55; }
+  .engine-list .info { min-width: 0; display: flex; gap: 8px; align-items: flex-start; }
+  .engine-list .url { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+  .engine-list .btns { display: flex; gap: 4px; flex-shrink: 0; }
+  .engine-list .btns button { padding: 3px 8px; font-size: 13px; }
+  .badge { font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; color: var(--muted); }
+  dialog { border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--text);
+    width: min(560px, calc(100vw - 32px)); padding: 18px; }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  .field { margin-bottom: 12px; }
+  .field > label, .field > .label { display: block; font-weight: 600; margin-bottom: 4px; }
+  .field input[type=text], .field input[type=url], .field select { width: 100%; font: inherit; padding: 6px 10px;
+    border-radius: 7px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+  .param-row { display: flex; gap: 6px; margin-bottom: 6px; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .errors { color: #c2352b; margin: 0 0 10px; padding-left: 18px; }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  @media (max-width: 640px) { .files2 { grid-template-columns: 1fr; } }
+  .tag.notdup { color: var(--muted); }
+  .tag.resolved { color: var(--ok); border-color: var(--ok); }
+  .gbtns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  @media (max-width: 640px) {
+    td.meta { display: none; }
+    .act { white-space: normal; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Duplikaty książek</h1>
+  <p class="sub">Wczytaj listę CSV (np. eksport z Kindle) — strona znajdzie podobne pary tytuł + autor (dopasowanie rozmyte).</p>
+</header>
+<nav class="tabs">
+  <button class="active" data-tab="tab1">Duplikaty w jednej liście</button>
+  <button data-tab="tab2">Porównanie dwóch list</button>
+</nav>
+<main>
+<section id="tab1">
+  <div class="panel">
+    <div id="drop">
+      <button class="primary" id="pick">Wczytaj plik CSV…</button>
+      <input type="file" id="file" accept=".csv,.txt,text/csv" hidden>
+      <div style="margin-top:8px">albo przeciągnij plik tutaj</div>
+    </div>
+  </div>
+
+  <div class="panel" id="controls" hidden>
+    <div class="row">
+      <label title="Minimalny łączny wynik podobieństwa">Próg:
+        <input type="range" id="thr" min="60" max="100" value="85"> <b id="thrv">85%</b></label>
+      <label><input type="checkbox" id="vols"> pokaż różne tomy/części</label>
+      <label><input type="checkbox" id="showNotdup"> pokaż „nie duplikat”</label>
+      <label><input type="checkbox" id="showResolved"> pokaż rozwiązane</label>
+      <input type="search" id="q" placeholder="Filtruj po tytule/autorze…">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <span class="stats" id="stats"></span>
+      <button class="primary" id="openAll" title="Otwiera wyszukiwanie Amazon dla każdej widocznej grupy „do sprawdzenia” w osobnej karcie">Otwórz wszystkie na Amazon ↗</button>
+    </div>
+    <div class="hint" id="openAllHint">Wymaga zezwolenia na wyskakujące okna dla tej strony (Brave: ikona w pasku adresu → „Zawsze zezwalaj na wyskakujące okna”), inaczej otworzy się tylko pierwsza karta.</div>
+  </div>
+
+  <div class="panel row" id="decisions">
+    <span class="stats" id="decStats"></span>
+    <button id="exportDec">Eksportuj decyzje (JSON)</button>
+    <button id="importDec">Importuj decyzje…</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </div>
+
+  <div id="results"></div>
+</section>
+
+<section id="tab2" hidden>
+  <div class="panel">
+    <div class="files2">
+      <div class="drop2" data-side="0">
+        <div class="lbl">Lista 1</div>
+        <button class="primary" data-pick="0">Wczytaj plik CSV…</button>
+        <input type="file" accept=".csv,.txt,text/csv" hidden data-file="0">
+        <div class="info" style="margin-top:6px">albo przeciągnij plik tutaj</div>
+      </div>
+      <div class="drop2" data-side="1">
+        <div class="lbl">Lista 2</div>
+        <button class="primary" data-pick="1">Wczytaj plik CSV…</button>
+        <input type="file" accept=".csv,.txt,text/csv" hidden data-file="1">
+        <div class="info" style="margin-top:6px">albo przeciągnij plik tutaj</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="controls2" hidden>
+    <div class="row">
+      <label title="Minimalny łączny wynik podobieństwa">Próg:
+        <input type="range" id="thr2" min="60" max="100" value="85"> <b id="thrv2">85%</b></label>
+      <label><input type="checkbox" id="vols2"> pokaż różne tomy/części</label>
+      <input type="search" id="q2" placeholder="Filtruj po tytule/autorze…">
+    </div>
+    <div class="row" id="idTools" style="margin-top:8px"></div>
+    <div class="stats" id="stats2" style="margin-top:8px"></div>
+  </div>
+
+  <details class="panel" id="enginesPanel">
+    <summary>Wyszukiwarki (kolumny w tabeli) — <span id="engCount"></span></summary>
+    <p class="hint">Każda włączona wyszukiwarka to osobna kolumna; kliknięcie otwiera w nowej karcie wyniki dla tytułu z listy 1.
+      Format ustawień jest zgodny z Multiwyszukiwarką (index.html) — możesz importować i eksportować te same pliki JSON.</p>
+    <div class="row">
+      <button class="primary" id="engAdd">+ Dodaj wyszukiwarkę</button>
+      <button id="engExport">Eksportuj (JSON)</button>
+      <button id="engImport">Importuj…</button>
+      <input type="file" id="engImportFile" accept=".json,application/json" hidden>
+    </div>
+    <ul class="engine-list" id="engList"></ul>
+  </details>
+
+  <div id="results2"></div>
+</section>
+
+<dialog id="engEditor">
+  <form id="engForm" novalidate>
+    <h2 id="engTitle" style="margin:0 0 14px; font-size:18px">Wyszukiwarka</h2>
+    <ul class="errors" id="engErrors" hidden></ul>
+    <div class="field"><label for="edName">Nazwa</label><input type="text" id="edName"></div>
+    <div class="field"><label for="edMethod">Metoda</label>
+      <select id="edMethod"><option value="GET">GET – zwykły link</option><option value="POST">POST – wysyłany formularz</option></select></div>
+    <div class="field"><label for="edUrl" id="edUrlLabel">Szablon URL</label>
+      <input type="url" id="edUrl" placeholder="https://…" spellcheck="false">
+      <div class="hint" id="edUrlHint"></div></div>
+    <div class="field" id="edGetOnly"><label for="edSpace">Kodowanie spacji</label>
+      <select id="edSpace"><option value="%20">%20 (domyślnie)</option><option value="+">+</option></select></div>
+    <div class="field" id="edPostOnly"><span class="label">Pola formularza</span>
+      <div id="edParams"></div>
+      <button type="button" id="edAddParam">+ Dodaj pole</button>
+      <div class="hint">W wartości użyj <code>{query}</code> tam, gdzie ma trafić tytuł (np. <code>q = {query}</code>).</div></div>
+    <div class="field"><label style="font-weight:normal"><input type="checkbox" id="edEnabled"> Włączona</label></div>
+    <div class="dialog-actions"><button type="button" id="edCancel">Anuluj</button><button type="submit" class="primary">Zapisz</button></div>
+  </form>
+</dialog>
+</main>
+
+<script>
+// ===== CORE-START (czysta logika, bez DOM) =====
+
+const AMAZON_URL = t => 'https://www.amazon.com/hz/mycd/digital-console/contentlist/pdocs/dateDsc/' + encodeURIComponent(t);
+
+function parseCSV(text) {
+  text = text.replace(/^﻿/, '');
+  const firstLine = text.slice(0, text.indexOf('\n') >>> 0);
+  const delim = [';', ',', '\t'].map(d => [d, firstLine.split(d).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const rows = []; let row = [], field = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
+      else field += c;
+    } else if (c === '"') q = true;
+    else if (c === delim) { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); field = '';
+      if (row.length > 1 || row[0] !== '') rows.push(row);
+      row = [];
+    } else field += c;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+function rowsToBooks(rows) {
+  const head = rows[0].map(h => h.trim().toLowerCase());
+  const find = (...names) => head.findIndex(h => names.some(n => h.startsWith(n)));
+  let ti = find('tytuł', 'tytul', 'title'), ai = find('autor', 'author');
+  let start = 1;
+  if (ti < 0) { ti = 0; ai = 1; start = 0; } // brak nagłówka
+  const si = find('rozmiar', 'size'), di = find('data', 'date'), ii = find('id', 'asin');
+  const books = [];
+  for (let r = start; r < rows.length; r++) {
+    const x = rows[r];
+    const title = (x[ti] || '').trim();
+    if (!title) continue;
+    books.push({
+      idx: books.length, title, author: ai >= 0 ? (x[ai] || '').trim() : '',
+      size: si >= 0 ? x[si] || '' : '', date: di >= 0 ? x[di] || '' : '', id: ii >= 0 ? x[ii] || '' : ''
+    });
+  }
+  return books;
+}
+
+function norm(s) {
+  return s.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/&/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+const ROMAN = /^(ii|iii|iv|v|vi|vii|viii|ix|x|xi|xii|xiii|xiv|xv|xvi|xvii|xviii|xix|xx)$/;
+const ROMAN_VAL = { i:1,v:5,x:10 };
+function romanToInt(r) { let n = 0; for (let k = 0; k < r.length; k++) { const v = ROMAN_VAL[r[k]], nx = ROMAN_VAL[r[k + 1]] || 0; n += v < nx ? -v : v; } return n; }
+const VOL_WORDS = /^(tom|tomu|cz|czesc|czesci|ksiega|vol|volume|part|book|odcinek|sezon)$/;
+
+// Numery tomów/części: liczby i rzymskie (pojedyncze "i" tylko po słowie typu "tom")
+function volumeNumbers(tokens) {
+  const out = new Set();
+  tokens.forEach((t, k) => {
+    if (/^\d{1,3}$/.test(t)) out.add(String(+t)); // lata (4 cyfry) pomijamy
+    else if (ROMAN.test(t) || (t === 'i' && k > 0 && VOL_WORDS.test(tokens[k - 1]))) out.add(String(romanToInt(t)));
+  });
+  return [...out].sort().join(',');
+}
+
+function prepare(b) {
+  const aTok = norm(b.author).split(' ').filter(Boolean);
+  let tTok = norm(b.title).split(' ').filter(Boolean);
+  // Usuń autora wklejonego do tytułu ("Jakub Dymek - Rewolucja ambicji")
+  const aLong = aTok.filter(t => t.length > 2);
+  if (aLong.length && aLong.every(t => tTok.includes(t))) {
+    const rest = tTok.filter(t => !aLong.includes(t));
+    if (rest.length) tTok = rest;
+  }
+  b.nt = tTok.join(' ');
+  b.ntSorted = [...tTok].sort().join(' ');
+  b.tTok = new Set(tTok);
+  b.na = aTok.join(' ');
+  b.naSorted = [...aTok].sort().join(' ');
+  b.aTok = new Set(aTok.filter(t => t.length > 1)); // bez inicjałów
+  b.vol = volumeNumbers(tTok);
+  b.grams = trigrams(b.nt);
+}
+
+function trigrams(s) {
+  const p = '  ' + s + ' ', g = new Set();
+  for (let i = 0; i < p.length - 2; i++) g.add(p.substr(i, 3));
+  return g;
+}
+
+function lev(a, b) {
+  if (a === b) return 0;
+  if (a.length > b.length) [a, b] = [b, a];
+  let prev = new Array(a.length + 1), cur = new Array(a.length + 1);
+  for (let i = 0; i <= a.length; i++) prev[i] = i;
+  for (let j = 1; j <= b.length; j++) {
+    cur[0] = j; const bc = b.charCodeAt(j - 1);
+    for (let i = 1; i <= a.length; i++)
+      cur[i] = Math.min(prev[i] + 1, cur[i - 1] + 1, prev[i - 1] + (a.charCodeAt(i - 1) === bc ? 0 : 1));
+    [prev, cur] = [cur, prev];
+  }
+  return prev[a.length];
+}
+const ratio = (a, b) => (!a.length && !b.length) ? 1 : 1 - lev(a, b) / Math.max(a.length, b.length);
+
+// Jak fuzzywuzzy token_set_ratio: część wspólna vs. reszta
+function tokenSet(A, B) {
+  const inter = [...A].filter(t => B.has(t)).sort();
+  const ra = [...A].filter(t => !B.has(t)).sort(), rb = [...B].filter(t => !A.has(t)).sort();
+  const s = inter.join(' '), sa = (s + ' ' + ra.join(' ')).trim(), sb = (s + ' ' + rb.join(' ')).trim();
+  return Math.max(s ? ratio(s, sa) : 0, s ? ratio(s, sb) : 0, ratio(sa, sb));
+}
+
+function titleSim(x, y) {
+  const direct = Math.max(ratio(x.nt, y.nt), ratio(x.ntSorted, y.ntSorted));
+  // Podzbiór słów (np. "Diuna" vs "Diuna. Mesjasz Diuny") liczony słabiej — często to kolejne tomy serii
+  const set = tokenSet(x.tTok, y.tTok) * 0.75;
+  return { ts: Math.max(direct, set), subset: set > direct };
+}
+
+function authorSim(x, y) {
+  if (!x.na || !y.na) return null; // brak autora → nie wiadomo
+  if (x.naSorted === y.naSorted) return 1;
+  let s = Math.max(ratio(x.na, y.na), ratio(x.naSorted, y.naSorted), tokenSet(x.aTok, y.aTok) * 0.95);
+  // Wspólne nazwisko (najdłuższe słowo) przy innych zapisach imienia ("G. Wolfe", "Wolfe, Gene")
+  for (const t of x.aTok) if (t.length > 3) for (const u of y.aTok) if (u.length > 3 && ratio(t, u) >= 0.8) s = Math.max(s, 0.85);
+  return s;
+}
+
+// cross = true: tylko pary z różnych list (pole src)
+function findPairs(books, minScore = 0.6, cross = false) {
+  books.forEach(prepare);
+  // Indeks trigramów, żeby nie porównywać każdej pary
+  const index = new Map();
+  books.forEach(b => b.grams.forEach(g => { let l = index.get(g); if (!l) index.set(g, l = []); l.push(b.idx); }));
+  const tooCommon = books.length * 0.15;
+  const pairs = [];
+  const counts = new Int32Array(books.length);
+  for (const b of books) {
+    const touched = [];
+    for (const g of b.grams) {
+      const l = index.get(g);
+      if (l.length > tooCommon) continue;
+      for (const j of l) if (j > b.idx) { if (!counts[j]++) touched.push(j); }
+    }
+    for (const j of touched) {
+      const c = counts[j]; counts[j] = 0;
+      const o = books[j];
+      if (cross && b.src === o.src) continue;
+      const dice = 2 * c / (b.grams.size + o.grams.size);
+      if (dice < 0.3 && !(b.tTok.size && [...b.tTok].every(t => o.tTok.has(t))) && !(o.tTok.size && [...o.tTok].every(t => b.tTok.has(t)))) continue;
+      const { ts, subset } = titleSim(b, o);
+      if (ts < 0.7) continue;
+      const as = authorSim(b, o);
+      if (as !== null && as < 0.6) continue;
+      const score = as === null ? ts * 0.9 : 0.75 * ts + 0.25 * as;
+      if (score < minScore) continue;
+      pairs.push({ a: b.idx, b: j, score, ts, as, subset,
+        exact: b.nt === o.nt && b.naSorted === o.naSorted,
+        diffVol: b.vol !== o.vol });
+    }
+  }
+  return pairs;
+}
+
+function groupPairs(pairs) {
+  const parent = new Map();
+  const f = x => { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
+  for (const p of pairs) {
+    for (const x of [p.a, p.b]) if (!parent.has(x)) parent.set(x, x);
+    parent.set(f(p.a), f(p.b));
+  }
+  const groups = new Map();
+  for (const p of pairs) {
+    const r = f(p.a);
+    let g = groups.get(r);
+    if (!g) groups.set(r, g = { members: new Set(), pairs: [], score: 0, exact: false });
+    g.members.add(p.a); g.members.add(p.b); g.pairs.push(p);
+    g.score = Math.max(g.score, p.score); g.exact ||= p.exact;
+  }
+  return [...groups.values()].sort((x, y) => y.score - x.score);
+}
+
+// Wspólna fraza tytułów grupy do wyszukiwania na Amazon (tak, by znalazło wszystkie naraz)
+function commonPhrase(titles) {
+  const words = t => t.split(/\s+/).map(w => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).filter(Boolean);
+  // Najdłuższy wspólny ciąg kolejnych słów; key decyduje, kiedy słowa są "równe"
+  const lcsWords = (a, b, key) => {
+    let best = [0, 0];
+    for (let i = 0; i < a.length; i++) for (let j = 0; j < b.length; j++) {
+      let k = 0;
+      while (i + k < a.length && j + k < b.length && key(a[i + k]) === key(b[j + k])) k++;
+      const len = a.slice(i, i + k).join(' ').length;
+      if (len > best[1]) best = [i, len, k];
+    }
+    return best[1] ? a.slice(best[0], best[0] + best[2]) : [];
+  };
+  const run = key => titles.slice(1).reduce((acc, t) => lcsWords(acc, words(t), key), words(titles[0]));
+  // 1) dokładnie te same słowa (bez wielkości liter), 2) bez polskich znaków
+  let phrase = run(w => w.toLowerCase());
+  if (!phrase.length) phrase = run(w => norm(w));
+  while (phrase.length > 1 && VOL_WORDS.test(norm(phrase[phrase.length - 1]))) phrase.pop(); // końcowe "Tom", "cz."…
+  if (phrase.length) return phrase.join(' ');
+  // 3) wspólny fragment znaków, np. "Pompeje" / "Pompeja" → "Pompej"
+  let sub = titles[0];
+  for (const t of titles.slice(1)) {
+    const a = sub.toLowerCase(), b = t.toLowerCase(); let best = '';
+    for (let i = 0; i < a.length; i++) for (let j = 0; j < b.length; j++) {
+      let k = 0; while (a[i + k] && a[i + k] === b[j + k]) k++;
+      if (k > best.length) best = sub.substr(i, k);
+    }
+    sub = best;
+  }
+  sub = sub.trim();
+  return sub.length >= 4 ? sub : titles[0];
+}
+
+// ===== CORE-END =====
+
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  let books = [], allPairs = [];
+  // Decyzje zapisywane per para książek ("A§B" → status), więc oceniona grupa nie wraca,
+  // gdy przy innym progu dołączy do niej kolejna, już oceniona pozycja.
+  const SEP = '§';
+  const STATUS = { notdup: 'To nie duplikat', resolved: 'Rozwiązane (usunięty duplikat)' };
+  const pairKey = (x, y) => [x, y].sort().join(SEP);
+  const toPairs = keys => {
+    const out = [];
+    for (const k of keys) {
+      if (typeof k !== 'string') continue;
+      const parts = k.split(SEP); // starszy format: cała grupa w jednym kluczu
+      for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) out.push(pairKey(parts[i], parts[j]));
+    }
+    return out;
+  };
+  // Przyjmuje format v3 ({decisions: {para: status}}) oraz starsze listy "nie duplikat"
+  const parseDecisions = j => {
+    const out = new Map();
+    const legacy = Array.isArray(j) ? j : j && Array.isArray(j.dismissed) ? j.dismissed : [];
+    toPairs(legacy).forEach(k => out.set(k, 'notdup'));
+    if (j && j.decisions && typeof j.decisions === 'object')
+      for (const [k, v] of Object.entries(j.decisions)) if (STATUS[v]) toPairs([k]).forEach(pk => out.set(pk, v));
+    return out;
+  };
+  let decisions = new Map();
+  try {
+    decisions = parseDecisions({ dismissed: JSON.parse(localStorage.getItem('dup-dismissed') || '[]'),
+                                 decisions: JSON.parse(localStorage.getItem('dup-decisions') || '{}') });
+  } catch {}
+  const saveDecisions = () => {
+    try {
+      localStorage.setItem('dup-decisions', JSON.stringify(Object.fromEntries(decisions)));
+      localStorage.removeItem('dup-dismissed');
+    } catch {}
+    const n = { notdup: 0, resolved: 0 };
+    decisions.forEach(v => n[v]++);
+    $('decStats').textContent = `Zapisane decyzje (pary): nie duplikat — ${n.notdup}, rozwiązane — ${n.resolved}`;
+  };
+  saveDecisions();
+  const bookKey = i => books[i].id || books[i].title + '|' + books[i].author;
+  const groupPairKeys = g => toPairs([[...g.members].map(bookKey).join(SEP)]);
+  // Status grupy: null, jeśli któraś para nie ma decyzji; "rozwiązane" wygrywa przy mieszanych
+  const groupStatus = g => {
+    const st = g.pairs.map(p => decisions.get(pairKey(bookKey(p.a), bookKey(p.b))));
+    if (st.some(v => !v)) return null;
+    return st.includes('resolved') ? 'resolved' : 'notdup';
+  };
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function load(text, name) {
+    books = rowsToBooks(parseCSV(text));
+    const t0 = performance.now();
+    allPairs = findPairs(books, 0.6);
+    $('controls').hidden = false;
+    $('drop').querySelector('div').textContent = `Wczytano: ${name} — ${books.length} pozycji (analiza ${Math.round(performance.now() - t0)} ms)`;
+    render();
+  }
+
+  function render() {
+    const thr = +$('thr').value / 100;
+    $('thrv').textContent = $('thr').value + '%';
+    const q = norm($('q').value);
+    const pairs = allPairs.filter(p => p.score >= thr && ($('vols').checked || !p.diffVol));
+    let groups = groupPairs(pairs);
+    if (q) groups = groups.filter(g => [...g.members].some(i => norm(books[i].title + ' ' + books[i].author).includes(q)));
+    groups.forEach(g => g.status = groupStatus(g));
+    const cnt = st => groups.filter(g => g.status === st).length;
+    const nOpen = cnt(null), nNot = cnt('notdup'), nRes = cnt('resolved');
+    groups = groups.filter(g => !g.status || (g.status === 'notdup' && $('showNotdup').checked) || (g.status === 'resolved' && $('showResolved').checked));
+    $('stats').textContent = `Do sprawdzenia: ${nOpen} grup` + (nNot ? ` · nie duplikat: ${nNot}` : '') + (nRes ? ` · rozwiązane: ${nRes}` : '');
+
+    const openGroups = groups.filter(g => !g.status);
+    $('openAll').disabled = !openGroups.length;
+    $('openAll').textContent = `Otwórz wszystkie na Amazon (${openGroups.length}) ↗`;
+    if (!groups.length) { $('results').innerHTML = '<div class="empty">Brak duplikatów przy tych ustawieniach.</div>'; return; }
+    $('results').innerHTML = groups.map((g, gi) => {
+      const tags = (g.status ? `<span class="tag ${g.status}">${STATUS[g.status]}</span>` : '') + (g.exact ? '<span class="tag exact">identyczne</span>' : '') +
+        (g.pairs.every(p => p.subset) ? '<span class="tag">tytuł zawiera się w innym</span>' : '') +
+        (g.pairs.some(p => p.diffVol) ? '<span class="tag vol">różne numery tomów?</span>' : '');
+      const members = [...g.members].sort((a, b) => books[a].title.localeCompare(books[b].title));
+      const phrase = commonPhrase(members.map(i => books[i].title));
+      const rows = members.map(i => {
+        const b = books[i];
+        return `<tr><td><div class="t">${esc(b.title)}</div><div class="a">${esc(b.author || '—')}</div></td>
+          <td class="meta">${esc(b.size)}<br>${esc(b.date)}</td>
+          <td class="act"><button data-copy="${esc(b.title)}" title="Kopiuj tytuł">⧉</button></td></tr>`;
+      }).join('');
+      const btns = g.status
+        ? `<button data-decide="${gi}" data-status="">Cofnij decyzję</button>`
+        : `<button data-decide="${gi}" data-status="notdup">To nie duplikat</button>
+           <button data-decide="${gi}" data-status="resolved">Rozwiązane (usunięty)</button>`;
+      return `<div class="group${g.status ? ' decided' : ' open'}">
+        <div class="ghead"><span>Podobieństwo <span class="score">${Math.round(g.score * 100)}%</span>${tags}</span>
+        <span class="gbtns">${btns}</span></div>
+        <div class="search"><input type="text" value="${esc(phrase)}" title="Wspólna fraza — możesz ją poprawić">
+        <button class="primary" data-search>Szukaj wszystkich na Amazon ↗</button></div>
+        <table>${rows}</table></div>`;
+    }).join('');
+    $('results').onclick = e => {
+      const d = e.target.closest('[data-decide]'), c = e.target.closest('[data-copy]'), s = e.target.closest('[data-search]');
+      if (d) {
+        const st = d.dataset.status;
+        groupPairKeys(groups[+d.dataset.decide]).forEach(k => st ? decisions.set(k, st) : decisions.delete(k));
+        saveDecisions(); render();
+      }
+      if (c) { navigator.clipboard?.writeText(c.dataset.copy); c.textContent = '✓'; setTimeout(() => c.textContent = '⧉', 1000); }
+      if (s) { const v = s.previousElementSibling.value.trim(); if (v) window.open(AMAZON_URL(v), '_blank', 'noopener'); }
+    };
+    $('results').onkeydown = e => {
+      if (e.key === 'Enter' && e.target.matches('.search input')) e.target.nextElementSibling.click();
+    };
+  }
+
+  $('openAll').onclick = () => {
+    // Frazy z pól (uwzględnia ręczne poprawki), bez powtórzeń
+    const phrases = [...new Set([...document.querySelectorAll('#results .group.open .search input')]
+      .map(i => i.value.trim()).filter(Boolean))];
+    if (!phrases.length) return;
+    if (phrases.length > 15 && !confirm(`Otworzyć ${phrases.length} kart z wynikami Amazon?`)) return;
+    let blocked = 0;
+    // Bez 'noopener' — tylko wtedy window.open zwraca okno i da się wykryć blokadę
+    phrases.forEach(v => { const w = window.open(AMAZON_URL(v), '_blank'); if (w) w.opener = null; else blocked++; });
+    if (blocked) alert(`Przeglądarka zablokowała ${blocked} z ${phrases.length} kart.\n\nZezwól tej stronie na wyskakujące okna (Brave: ikona zablokowanych okien w pasku adresu → „Zawsze zezwalaj”) i kliknij ponownie.`);
+  };
+
+  $('exportDec').onclick = () => {
+    const data = { app: 'duplikaty-ksiazek', version: 3, exported: new Date().toISOString(),
+      decisions: Object.fromEntries([...decisions].sort((a, b) => a[0].localeCompare(b[0]))) };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    a.download = `duplikaty-decyzje-${data.exported.slice(0, 10)}.json`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $('importDec').onclick = () => $('importFile').click();
+  $('importFile').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const imported = parseDecisions(JSON.parse(r.result));
+        if (!imported.size) throw new Error('brak decyzji w pliku');
+        let added = 0, changed = 0;
+        imported.forEach((v, k) => { const old = decisions.get(k); if (!old) added++; else if (old !== v) changed++; decisions.set(k, v); });
+        saveDecisions(); if (books.length) render();
+        alert(`Zaimportowano ${imported.size} decyzji: nowych ${added}, zmienionych ${changed}.`);
+      } catch (err) { alert('Nie udało się wczytać pliku: ' + err.message); }
+      e.target.value = '';
+    };
+    r.readAsText(f, 'utf-8');
+  };
+
+  function readFile(f) { const r = new FileReader(); r.onload = () => load(r.result, f.name); r.readAsText(f, 'utf-8'); }
+  $('pick').onclick = () => $('file').click();
+  $('file').onchange = e => e.target.files[0] && readFile(e.target.files[0]);
+  const drop = $('drop');
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]); };
+  ['thr', 'vols', 'showNotdup', 'showResolved'].forEach(id => $(id).oninput = render);
+  $('q').oninput = render;
+
+  // ===== Zakładki =====
+  document.querySelectorAll('.tabs button').forEach(btn => btn.onclick = () => {
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b === btn));
+    ['tab1', 'tab2'].forEach(id => $(id).hidden = id !== btn.dataset.tab);
+  });
+
+  // ===== Lista przekazana z zakładki eksportu Kindle =====
+  // Adres #kindle=<gzip w base64>. Część po # nie jest wysyłana do serwera.
+  if (location.hash.startsWith('#kindle=')) {
+    const b64 = location.hash.slice(8);
+    history.replaceState(null, '', location.pathname + location.search); // usuń dane z adresu
+    (async () => {
+      try {
+        const packed = await fetch('data:application/octet-stream;base64,' + b64);
+        const text = await new Response(packed.body.pipeThrough(new DecompressionStream('gzip'))).text();
+        load(text, 'eksport Kindle');
+      } catch (err) { alert('Nie udało się odczytać listy z eksportu: ' + err.message); }
+    })();
+  }
+
+  // ===== Porównanie dwóch list =====
+  const lists = [null, null]; // { name, books }
+  let crossPairs = [], merged = [], shownPairs = [];
+  // Odznaczone wiersze (pary) – domyślnie wszystkie są zaznaczone; klucz przetrwa zmianę progu i filtra
+  let unchecked = new Set();
+  const bkey = b => b.id || b.title + '|' + b.author;
+  const pairKey2 = p => bkey(merged[p.a]) + '§' + bkey(merged[p.b]);
+  const isChecked = p => !unchecked.has(pairKey2(p));
+  // Kolumny ID: domyślnie tylko dla list z liczbowymi ID (np. Legimi); długie ID Kindle można włączyć ręcznie
+  const showId = [false, false];
+
+  function loadSide(side, text, name) {
+    lists[side] = { name, books: rowsToBooks(parseCSV(text)) };
+    document.querySelector(`.drop2[data-side="${side}"] .info`).textContent = `Wczytano: ${name} — ${lists[side].books.length} pozycji`;
+    if (lists[0] && lists[1]) compare();
+  }
+
+  function compare() {
+    // Wspólna tablica z oznaczeniem źródła; idx musi odpowiadać pozycji w tablicy
+    merged = [...lists[0].books.map(b => ({ ...b, src: 0 })), ...lists[1].books.map(b => ({ ...b, src: 1 }))];
+    merged.forEach((b, i) => b.idx = i);
+    unchecked = new Set();
+    const t0 = performance.now();
+    crossPairs = findPairs(merged, 0.6, true).map(p => merged[p.a].src === 0 ? p : { ...p, a: p.b, b: p.a });
+    lists.forEach((l, side) => {
+      const ids = l.books.map(b => b.id).filter(Boolean);
+      l.hasIds = ids.length > 0;
+      showId[side] = l.hasIds && ids.every(id => /^\d+$/.test(id));
+    });
+    renderIdTools();
+    $('controls2').hidden = false;
+    $('stats2').dataset.ms = Math.round(performance.now() - t0);
+    render2();
+  }
+
+  function render2() {
+    const thr = +$('thr2').value / 100;
+    $('thrv2').textContent = $('thr2').value + '%';
+    const q = norm($('q2').value);
+    let pairs = crossPairs.filter(p => p.score >= thr && ($('vols2').checked || !p.diffVol));
+    if (q) pairs = pairs.filter(p => [p.a, p.b].some(i => norm(merged[i].title + ' ' + merged[i].author).includes(q)));
+    // Alfabetycznie po tytule z listy 1, potem po tytule z listy 2
+    const cmp = (x, y) => x.localeCompare(y, 'pl', { sensitivity: 'base' });
+    pairs.sort((x, y) => cmp(merged[x.a].title, merged[y.a].title) || x.a - y.a || cmp(merged[x.b].title, merged[y.b].title));
+    shownPairs = pairs;
+    const nA = new Set(pairs.map(p => p.a)).size, nB = new Set(pairs.map(p => p.b)).size;
+    $('stats2').textContent = `Wspólne pozycje: ${nA} z listy 1 ↔ ${nB} z listy 2 (${pairs.length} dopasowań, analiza ${$('stats2').dataset.ms} ms)`;
+    if (!pairs.length) { $('results2').innerHTML = '<div class="empty">Brak wspólnych pozycji przy tych ustawieniach.</div>'; renderIdTools(); return; }
+    const cell = b => `<div class="t">${esc(b.title)}</div><div class="a">${esc(b.author || '—')}</div>`;
+    const engines = enabledEngines();
+    const rows = pairs.map((p, k) => {
+      const tags = (p.diffVol ? '<span class="tag vol">inny tom?</span>' : '') + (p.subset ? '<span class="tag">tytuł zawiera się</span>' : '');
+      const cont = k > 0 && pairs[k - 1].a === p.a; // ta sama książka z listy 1 co wiersz wyżej
+      const engCells = engines.map((e, ei) => `<td class="eng">${engineCell(e, ei, merged[p.a].title)}</td>`).join('');
+      const idCell = (side, i, cls = '') => showId[side] ? `<td class="idc ${cls}">${esc(merged[i].id)}</td>` : '';
+      const on = isChecked(p);
+      return `<tr class="${cont ? 'cont' : ''}${on ? '' : ' off'}"><td class="ck"><input type="checkbox" data-ck="${k}" ${on ? 'checked' : ''} aria-label="Zaznacz wiersz"></td><td class="left">${cell(merged[p.a])}</td>${idCell(0, p.a, 'left')}<td>${cell(merged[p.b])}${tags}</td>${idCell(1, p.b)}
+        <td class="sc">${Math.round(p.score * 100)}%</td>${engCells}</tr>`;
+    }).join('');
+    const engHeads = engines.map(e => `<th>${esc(e.name)}</th>`).join('');
+    $('results2').innerHTML = `<div class="group scroll"><table class="cmp">
+      <tr><th class="ck"><input type="checkbox" data-ckall title="Zaznacz / odznacz wszystkie widoczne" aria-label="Zaznacz wszystkie"></th><th>${esc(lists[0].name)}</th>${showId[0] ? '<th>ID</th>' : ''}<th>${esc(lists[1].name)}</th>${showId[1] ? '<th>ID</th>' : ''}<th>Podob.</th>${engHeads}</tr>${rows}</table></div>`;
+    renderIdTools();
+  }
+
+  // Pole w nagłówku: zaznaczone, gdy wszystkie widoczne wiersze są zaznaczone; częściowe, gdy tylko część
+  function syncCheckAll() {
+    const all = $('results2').querySelector('[data-ckall]');
+    if (!all) return;
+    const n = shownPairs.filter(isChecked).length;
+    all.checked = n === shownPairs.length;
+    all.indeterminate = n > 0 && n < shownPairs.length;
+  }
+  $('results2').addEventListener('change', e => {
+    const one = e.target.closest('[data-ck]'), all = e.target.closest('[data-ckall]');
+    if (one) {
+      const p = shownPairs[+one.dataset.ck], key = pairKey2(p);
+      one.checked ? unchecked.delete(key) : unchecked.add(key);
+      one.closest('tr').classList.toggle('off', !one.checked);
+    } else if (all) {
+      shownPairs.forEach(p => all.checked ? unchecked.delete(pairKey2(p)) : unchecked.add(pairKey2(p)));
+      $('results2').querySelectorAll('[data-ck]').forEach(cb => { cb.checked = all.checked; cb.closest('tr').classList.toggle('off', !all.checked); });
+    } else return;
+    syncCheckAll();
+    renderIdTools();
+  });
+
+  // Przełączniki kolumn ID i kopiowanie ID widocznych pozycji (oddzielone spacją, jak „Kopiuj IDs” w Polce)
+  const visibleIds = side => [...new Set(shownPairs.filter(isChecked).map(p => merged[side ? p.b : p.a].id).filter(Boolean))];
+  function renderIdTools() {
+    $('idTools').innerHTML = lists.map((l, side) => !l || !l.hasIds ? '' : `
+      <label><input type="checkbox" data-idcol="${side}" ${showId[side] ? 'checked' : ''}> kolumna ID: lista ${side + 1}</label>
+      <button data-copyids="${side}" title="Identyfikatory zaznaczonych wierszy z listy ${side + 1}, oddzielone spacją">Kopiuj ID zaznaczonych z listy ${side + 1} (${visibleIds(side).length})</button>`).join('');
+    syncCheckAll();
+  }
+  $('idTools').onchange = e => {
+    const t = e.target.closest('[data-idcol]');
+    if (t) { showId[+t.dataset.idcol] = t.checked; render2(); }
+  };
+  $('idTools').onclick = async e => {
+    const b = e.target.closest('[data-copyids]');
+    if (!b) return;
+    const ids = visibleIds(+b.dataset.copyids);
+    let ok = true;
+    try { await navigator.clipboard.writeText(ids.join(' ')); } catch { ok = false; }
+    const label = b.textContent;
+    b.textContent = ok ? `Skopiowano ${ids.length} ✓` : 'Nie udało się skopiować';
+    setTimeout(() => { b.textContent = label; }, 1500);
+  };
+
+  document.querySelectorAll('.drop2').forEach(box => {
+    const side = +box.dataset.side, input = box.querySelector('input[type=file]');
+    const read = f => { const r = new FileReader(); r.onload = () => loadSide(side, r.result, f.name); r.readAsText(f, 'utf-8'); };
+    box.querySelector('[data-pick]').onclick = () => input.click();
+    input.onchange = e => e.target.files[0] && read(e.target.files[0]);
+    box.ondragover = e => { e.preventDefault(); box.classList.add('over'); };
+    box.ondragleave = () => box.classList.remove('over');
+    box.ondrop = e => { e.preventDefault(); box.classList.remove('over'); e.dataTransfer.files[0] && read(e.dataTransfer.files[0]); };
+  });
+  ['thr2', 'vols2', 'q2'].forEach(id => $(id).oninput = render2);
+
+  // ===== Wyszukiwarki (format i klucz zgodne z Multiwyszukiwarką / index.html) =====
+  const ENG_KEY = 'multisearch.settings.v1', ENG_APP = 'multiwyszukiwarka', PH = '{query}';
+  let engines = [], editingId = null;
+  const newId = () => 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  const isHttpUrl = u => /^https?:\/\/\S+$/i.test(u);
+  const enabledEngines = () => engines.filter(e => e.enabled);
+
+  function normalizeEngine(raw, i) {
+    const where = `Wyszukiwarka nr ${i + 1}`;
+    if (!raw || typeof raw !== 'object') throw new Error(`${where}: nieprawidłowy wpis.`);
+    const name = typeof raw.name === 'string' ? raw.name.trim() : '';
+    if (!name) throw new Error(`${where}: brak nazwy.`);
+    const method = String(raw.method || 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'POST') throw new Error(`${where}: metoda musi być GET lub POST.`);
+    const url = typeof raw.url === 'string' ? raw.url.trim() : '';
+    if (!isHttpUrl(url)) throw new Error(`${where}: URL musi zaczynać się od http:// lub https://.`);
+    const params = Array.isArray(raw.params) ? raw.params.filter(p => p && typeof p.name === 'string' && p.name.trim())
+      .map(p => ({ name: p.name.trim(), value: p.value == null ? '' : String(p.value) })) : [];
+    return { id: typeof raw.id === 'string' && raw.id ? raw.id : newId(), name, method, url,
+      spaceEncoding: raw.spaceEncoding === '+' ? '+' : '%20', params, enabled: raw.enabled !== false };
+  }
+  function parseEngines(data) {
+    if (!Array.isArray(data)) {
+      if (!data || (data.app !== undefined && data.app !== ENG_APP)) throw new Error('To nie jest plik ustawień Multiwyszukiwarki.');
+      if (!Array.isArray(data.engines)) throw new Error('Brak listy „engines”.');
+      data = data.engines;
+    }
+    return data.map(normalizeEngine);
+  }
+  const engDoc = () => ({ app: ENG_APP, version: 1, exportedAt: new Date().toISOString(), engines });
+  try { const raw = localStorage.getItem(ENG_KEY); if (raw) engines = parseEngines(JSON.parse(raw)); } catch {}
+  // "Jedna karta" trzymamy osobno: index.html przy zapisie odrzuca nieznane pola wyszukiwarki.
+  // Nazwa karty (target) nie wystarcza — przeglądarki zerują ją po przejściu na inną domenę.
+  // Dlatego pamiętamy uchwyt otwartej karty i zmieniamy jej adres; gdy różni się tylko część po #,
+  // strona się nie przeładowuje (np. półka Legimi z #szukaj=…).
+  let sameTab = {};
+  try { sameTab = JSON.parse(localStorage.getItem('dup-engine-sametab') || '{}') || {}; } catch {}
+  const openTabs = {}; // id wyszukiwarki → okno
+  const liveTab = e => { const w = openTabs[e.id]; return w && !w.closed ? w : null; };
+  function openInSameTab(e, url) {
+    const w = liveTab(e);
+    if (w) {
+      try { w.location.href = url; w.focus(); return; } catch { /* np. karta zamknięta w międzyczasie */ }
+    }
+    openTabs[e.id] = window.open(url, '_blank');
+  }
+  function commitEngines() {
+    try { localStorage.setItem(ENG_KEY, JSON.stringify(engDoc())); } catch {}
+    renderEngines();
+    if (crossPairs.length || (lists[0] && lists[1])) render2();
+  }
+
+  const buildGetUrl = (e, q) => {
+    let enc = encodeURIComponent(q);
+    if (e.spaceEncoding === '+') enc = enc.replace(/%20/g, '+');
+    return e.url.split(PH).join(enc);
+  };
+  function engineCell(e, ei, title) {
+    // Przy "jednej karcie" kliknięcie przechwytuje skrypt (data-same); środkowy przycisk nadal otwiera nową kartę
+    if (e.method === 'GET')
+      return `<a class="btn" target="_blank" rel="noopener noreferrer" ${sameTab[e.id] ? `data-same="${ei}"` : ''} href="${esc(buildGetUrl(e, title))}">Szukaj ↗</a>`;
+    return `<button data-post="${ei}" data-q="${esc(title)}">Szukaj ↗</button>`;
+  }
+  function submitPost(e, q) {
+    const form = document.createElement('form');
+    let target = '_blank';
+    if (sameTab[e.id]) {
+      // POST i tak przeładowuje stronę, więc zamykamy poprzednią kartę i otwieramy nową w jej miejsce
+      liveTab(e)?.close();
+      target = 'dup-post-' + Date.now();
+      openTabs[e.id] = window.open('about:blank', target);
+    }
+    form.method = 'post'; form.action = e.url; form.target = target; form.acceptCharset = 'UTF-8'; form.hidden = true;
+    if (!sameTab[e.id]) form.setAttribute('rel', 'noopener');
+    for (const p of e.params) {
+      const inp = document.createElement('input');
+      inp.type = 'hidden'; inp.name = p.name; inp.value = p.value.split(PH).join(q);
+      form.appendChild(inp);
+    }
+    document.body.appendChild(form); form.submit(); setTimeout(() => form.remove(), 1000);
+  }
+  $('results2').onclick = ev => {
+    const b = ev.target.closest('[data-post]'), a = ev.target.closest('[data-same]');
+    if (b) submitPost(enabledEngines()[+b.dataset.post], b.dataset.q);
+    if (a && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) { ev.preventDefault(); openInSameTab(enabledEngines()[+a.dataset.same], a.href); }
+  };
+
+  function renderEngines() {
+    const on = enabledEngines().length;
+    $('engCount').textContent = engines.length ? `włączone: ${on} z ${engines.length}` : 'brak, dodaj pierwszą';
+    $('engList').innerHTML = engines.map((e, i) => `<li class="${e.enabled ? '' : 'off'}">
+      <div class="info"><input type="checkbox" data-toggle="${i}" ${e.enabled ? 'checked' : ''} title="Włącz / wyłącz">
+        <div><strong>${esc(e.name)}</strong> <span class="badge">${e.method}</span><div class="url">${esc(e.url)}</div>
+          <label class="hint" style="display:inline-flex;gap:4px;margin-top:2px" title="Każde kliknięcie trafia do tej samej karty zamiast otwierać nową">
+            <input type="checkbox" data-sametab="${i}" ${sameTab[e.id] ? 'checked' : ''}> otwieraj w jednej karcie</label></div></div>
+      <div class="btns"><button data-move="${i}" data-d="-1" ${i ? '' : 'disabled'} title="W lewo / w górę">↑</button>
+        <button data-move="${i}" data-d="1" ${i < engines.length - 1 ? '' : 'disabled'} title="W prawo / w dół">↓</button>
+        <button data-edit="${i}">Edytuj</button><button data-del="${i}">Usuń</button></div></li>`).join('');
+  }
+  $('engList').onclick = ev => {
+    const t = ev.target, i = +(t.dataset.toggle ?? t.dataset.move ?? t.dataset.edit ?? t.dataset.del);
+    if (t.dataset.sametab !== undefined) {
+      const e = engines[+t.dataset.sametab];
+      if (t.checked) sameTab[e.id] = true; else delete sameTab[e.id];
+      try { localStorage.setItem('dup-engine-sametab', JSON.stringify(sameTab)); } catch {}
+      if (lists[0] && lists[1]) render2();
+      return;
+    }
+    if (t.dataset.toggle !== undefined) { engines[i].enabled = t.checked; commitEngines(); }
+    else if (t.dataset.move !== undefined) { const j = i + +t.dataset.d; [engines[i], engines[j]] = [engines[j], engines[i]]; commitEngines(); }
+    else if (t.dataset.edit !== undefined) openEditor(engines[i].id);
+    else if (t.dataset.del !== undefined && confirm(`Usunąć wyszukiwarkę „${engines[i].name}”?`)) { engines.splice(i, 1); commitEngines(); }
+  };
+
+  // --- edytor
+  function addParamRow(name = '', value = '') {
+    const row = document.createElement('div');
+    row.className = 'param-row';
+    row.innerHTML = `<input type="text" class="p-name" placeholder="nazwa (np. q)" spellcheck="false">
+      <input type="text" class="p-value" placeholder="wartość (np. {query})" spellcheck="false">
+      <button type="button" title="Usuń pole">✕</button>`;
+    row.querySelector('.p-name').value = name; row.querySelector('.p-value').value = value;
+    row.querySelector('button').onclick = () => row.remove();
+    $('edParams').append(row);
+  }
+  function updateMethod() {
+    const get = $('edMethod').value === 'GET';
+    $('edGetOnly').hidden = !get; $('edPostOnly').hidden = get;
+    $('edUrlLabel').textContent = get ? 'Szablon URL' : 'Adres formularza (action)';
+    $('edUrlHint').textContent = get ? 'Wstaw {query} w miejsce szukanej frazy, np. https://example.com/szukaj?q={query}'
+      : 'Adres, na który wysyłany jest formularz (atrybut action).';
+    if (!get && !$('edParams').children.length) addParamRow('q', PH);
+  }
+  function openEditor(id = null) {
+    const e = engines.find(x => x.id === id);
+    editingId = e ? e.id : null;
+    $('engTitle').textContent = e ? 'Edytuj wyszukiwarkę' : 'Nowa wyszukiwarka';
+    $('edName').value = e ? e.name : ''; $('edMethod').value = e ? e.method : 'GET';
+    $('edUrl').value = e ? e.url : ''; $('edSpace').value = e ? e.spaceEncoding : '%20';
+    $('edEnabled').checked = e ? e.enabled : true;
+    $('edParams').replaceChildren(); if (e) e.params.forEach(p => addParamRow(p.name, p.value));
+    $('engErrors').hidden = true; updateMethod();
+    $('engEditor').showModal(); $('edName').focus();
+  }
+  $('engForm').onsubmit = ev => {
+    ev.preventDefault();
+    const name = $('edName').value.trim(), method = $('edMethod').value, url = $('edUrl').value.trim(), errors = [];
+    if (!name) errors.push('Podaj nazwę.');
+    if (!isHttpUrl(url)) errors.push('URL musi zaczynać się od http:// lub https:// (bez spacji).');
+    const params = [];
+    if (method === 'POST') for (const row of $('edParams').children) {
+      const n = row.querySelector('.p-name').value.trim(), v = row.querySelector('.p-value').value;
+      if (!n && !v) continue;
+      if (!n) { errors.push('Każde pole formularza musi mieć nazwę.'); break; }
+      params.push({ name: n, value: v });
+    }
+    if (errors.length) { $('engErrors').innerHTML = errors.map(m => `<li>${esc(m)}</li>`).join(''); $('engErrors').hidden = false; return; }
+    const data = { id: editingId || newId(), name, method, url, spaceEncoding: $('edSpace').value === '+' ? '+' : '%20',
+      params: method === 'POST' ? params : [], enabled: $('edEnabled').checked };
+    const k = engines.findIndex(x => x.id === editingId);
+    if (k >= 0) engines[k] = data; else engines.push(data);
+    $('engEditor').close(); commitEngines();
+    const hasPh = method === 'GET' ? url.includes(PH) : params.some(p => p.value.includes(PH));
+    if (!hasPh) alert('Uwaga: brak {query} — tytuł nie zostanie wstawiony do wyszukiwania.');
+  };
+  $('edCancel').onclick = () => $('engEditor').close();
+  $('edMethod').onchange = updateMethod;
+  $('edAddParam').onclick = () => addParamRow();
+  $('engAdd').onclick = () => openEditor();
+
+  // --- eksport / import
+  $('engExport').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(engDoc(), null, 2)], { type: 'application/json' }));
+    a.download = `multiwyszukiwarka-ustawienia-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $('engImport').onclick = () => $('engImportFile').click();
+  $('engImportFile').onchange = ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const imported = parseEngines(JSON.parse(r.result));
+        if (engines.length && !confirm(`Znaleziono ${imported.length} wyszukiwarek.\nOK — zastąp obecne, Anuluj — dołącz do obecnych.`))
+          engines = engines.concat(imported.map(e => ({ ...e, id: newId() })));
+        else engines = imported;
+        commitEngines();
+      } catch (err) { alert('Nie można zaimportować: ' + err.message); }
+      ev.target.value = '';
+    };
+    r.readAsText(f, 'utf-8');
+  };
+  renderEngines();
+}
+</script>
+</body>
+</html>
