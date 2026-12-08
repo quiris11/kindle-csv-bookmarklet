@@ -13,7 +13,7 @@ Skryptozakładka, która eksportuje całą bibliotekę Kindle ze strony Amazon *
 - Uwzględnia listę, wyszukiwanie i sortowanie wybrane na stronie
 - Tytuł, autor, rozmiar pliku, data dodania, urządzenia, kolekcje i status przeczytania
 - Okienko z paskiem postępu i czasem, który minął
-- Przycisk **Zatrzymaj i zapisz**, który zachowuje wszystko, co zostało już zebrane
+- Przycisk **Zatrzymaj**, który zachowuje wszystko, co zostało już zebrane
 - Plik CSV gotowy do otwarcia w Excelu (UTF-8 z BOM, separator: średnik)
 - Działa lokalnie: bez wtyczek, bez podawania hasła, bez zewnętrznych serwerów
 
@@ -47,8 +47,7 @@ Skryptozakładka, która eksportuje całą bibliotekę Kindle ze strony Amazon *
 2. Jeśli chcesz inną listę, wybierz ją na stronie: **Books** (książki), **Audiobooks** (audiobooki), **Dictionaries & User Guides** (słowniki i instrukcje) albo jedną ze swoich kolekcji. Możesz też wpisać wyszukiwaną frazę, żeby wyeksportować tylko pasujące pozycje.
 3. Poczekaj, aż lista się wczyta.
 4. Kliknij skryptozakładkę.
-5. Plik `kindle-lista.csv` pobierze się automatycznie, zwykle po kilku sekundach.
-6. Opcjonalnie: kliknij **Otwórz w Duplikatach**, żeby otworzyć listę w [`duplikaty.html`](duplikaty.html), która szuka prawdopodobnych duplikatów (patrz niżej).
+5. Po zakończeniu eksportu (zwykle po kilku sekundach) kliknij **Zapisz CSV**, żeby zapisać plik `kindle-lista.csv`, albo kliknij **Otwórz w Duplikatach**, żeby otworzyć listę w [`duplikaty.html`](duplikaty.html), która szuka prawdopodobnych duplikatów (patrz niżej).
 
 Eksportowana jest tylko lista widoczna na stronie. Po uruchomieniu lista przeskoczy na sąsiednią stronę. To zamierzone: skryptozakładka raz klika przycisk strony, żeby poznać parametry, których używa strona.
 
@@ -88,11 +87,11 @@ Jeśli nie chcesz używać zakładki, otwórz DevTools (`F12`) i wklej do zakła
 2. Wywołuje ten sam endpoint (`/hz/mycd/digital-console/ajax`) bezpośrednio, po 500 pozycji na zapytanie i 4 zapytania równolegle. Nieudane zapytania są ponawiane do trzech razy.
 3. Nazwy urządzeń pochodzą z endpointu `GetDeviceDetailsBatch`, z którego korzysta też strona.
 4. Tytuły i autorzy są dekodowane z encji HTML i normalizowane do Unicode NFC. Data pochodzi ze znacznika czasu, więc nie zależy od języka interfejsu.
-5. Plik CSV jest budowany w pamięci i pobierany przez adres Blob.
+5. Plik CSV jest budowany w pamięci; **Zapisz CSV** pobiera go przez adres Blob.
 
 ## Prywatność
 
-Wszystko dzieje się w karcie przeglądarki. Skryptozakładka wysyła zapytania wyłącznie do amazon.com, do tych samych endpointów, których używa strona, w ramach Twojej bieżącej sesji. Nie łączy się z żadnymi zewnętrznymi serwerami, a Twoje dane nie opuszczają komputera inaczej niż jako pobrany plik.
+Wszystko dzieje się w karcie przeglądarki. Skryptozakładka wysyła zapytania wyłącznie do amazon.com, do tych samych endpointów, których używa strona, w ramach Twojej bieżącej sesji. Nie łączy się z żadnymi zewnętrznymi serwerami, a Twoje dane nie opuszczają komputera inaczej niż jako plik, który sam zapiszesz.
 
 Przycisk **Otwórz w Duplikatach** przekazuje listę do `duplikaty.html` spakowaną (gzip) w części adresu po znaku `#`. Przeglądarka nigdy nie wysyła tej części do serwera, a strona usuwa ją z paska adresu zaraz po odczytaniu.
 

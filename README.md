@@ -13,7 +13,7 @@ A bookmarklet that exports your entire Kindle library from Amazon's **Manage You
 - Respects the list, search phrase and sort order selected on the page
 - Title, author, file size, date added, devices, collections and read status
 - Progress overlay with elapsed time
-- **Stop and save** button that keeps everything collected so far
+- **Zatrzymaj** (stop) button that keeps everything collected so far
 - Excel-friendly CSV (UTF-8 with BOM, semicolon-separated)
 - Runs locally: no browser extension, no password sharing, no external servers
 
@@ -49,8 +49,7 @@ The column headers are currently in Polish.
 2. If you want a different list, choose it on the page: **Books**, **Audiobooks**, **Dictionaries & User Guides** or one of your collections. You can also type a search phrase to export only the matching items.
 3. Wait for the list to load.
 4. Click the bookmarklet.
-5. The file `kindle-lista.csv` downloads automatically, usually within a few seconds.
-6. Optional: click **Otwórz w Duplikatach** to open the list in [`duplikaty.html`](duplikaty.html), which finds likely duplicates (see below).
+5. When the export finishes (usually within a few seconds), click **Zapisz CSV** to save `kindle-lista.csv`, or **Otwórz w Duplikatach** to open the list in [`duplikaty.html`](duplikaty.html), which finds likely duplicates (see below).
 
 The bookmarklet exports only the list that is currently shown. When it starts, the list jumps to the neighbouring page. This is expected: the bookmarklet clicks a page button once to learn which parameters the page uses.
 
@@ -90,11 +89,11 @@ If you prefer not to use a bookmark, open DevTools (`F12`) and paste the content
 2. It calls the same endpoint (`/hz/mycd/digital-console/ajax`) directly, requesting 500 items per call with 4 calls in parallel. Failed calls are retried up to three times.
 3. Device names come from the `GetDeviceDetailsBatch` endpoint, which the page also uses.
 4. Titles and authors are decoded from HTML entities and normalized to Unicode NFC. The date comes from a timestamp, so it does not depend on the interface language.
-5. The CSV is built in memory and downloaded through a Blob URL.
+5. The CSV is built in memory; **Zapisz CSV** downloads it through a Blob URL.
 
 ## Privacy
 
-Everything runs inside your browser tab. The bookmarklet only sends requests to amazon.com, to the same endpoints the page itself uses, with your existing session. It makes no requests to third-party servers, and your data never leaves your computer except as the downloaded file.
+Everything runs inside your browser tab. The bookmarklet only sends requests to amazon.com, to the same endpoints the page itself uses, with your existing session. It makes no requests to third-party servers, and your data never leaves your computer except as the file you choose to save.
 
 The **Otwórz w Duplikatach** button passes the list to `duplikaty.html` gzip-compressed in the part of the address after `#`. Browsers never send that part to the server, and the page removes it from the address bar as soon as it reads it.
 

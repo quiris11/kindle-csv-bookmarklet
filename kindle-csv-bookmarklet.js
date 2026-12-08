@@ -57,7 +57,8 @@
     + '<div data-k="msg">Przygotowanie…</div>'
     + '<div style="height:8px;background:rgb(230,230,230);border-radius:4px;margin:10px 0;overflow:hidden"><div data-k="bar" style="height:100%;width:0;background:rgb(255,153,0);transition:width .3s"></div></div>'
     + '<div data-k="stat" style="font-size:12px;color:rgb(90,90,90)"></div>'
-    + '<button data-k="btn" style="margin-top:10px;padding:6px 12px;border:1px solid rgb(180,180,180);border-radius:6px;background:rgb(245,245,245);cursor:pointer">Zatrzymaj i zapisz</button>'
+    + '<button data-k="btn" style="margin-top:10px;padding:6px 12px;border:1px solid rgb(180,180,180);border-radius:6px;background:rgb(245,245,245);cursor:pointer">Zatrzymaj</button>'
+    + '<button data-k="csv" hidden style="margin:10px 0 0 6px;padding:6px 12px;border:1px solid rgb(180,180,180);border-radius:6px;background:rgb(245,245,245);cursor:pointer">Zapisz CSV</button>'
     + '<button data-k="dup" hidden style="margin:10px 0 0 6px;padding:6px 12px;border:1px solid rgb(255,153,0);border-radius:6px;background:rgb(255,153,0);color:rgb(17,17,17);font-weight:600;cursor:pointer">Otwórz w Duplikatach ↗</button>';
   document.body.appendChild(box);
   const ui = k => box.querySelector('[data-k="' + k + '"]');
@@ -254,23 +255,23 @@
       ]);
     }
 
-    let note = error ? 'Błąd pobierania (' + error.message + '), zapisano część danych. '
+    let note = error ? 'Błąd pobierania (' + error.message + '), pobrano część danych. '
       : stopped ? 'Zatrzymano ręcznie. ' : '';
     const shown = pageCounter()?.total;
     if (!error && !stopped && shown && shown !== rows.size) {
       note += 'Uwaga: strona pokazuje ' + shown + ' pozycji, pobrano ' + rows.size + '. ';
     }
 
-    saveCsv();
     ui('bar').style.width = Math.min(100, Math.round(rows.size / total * 100)) + '%';
     ui('stat').textContent = rows.size + ' / ' + total + ' pozycji · minęło ' + elapsed();
-    ui('msg').textContent = note + 'Zapisano ' + rows.size + ' pozycji do pliku kindle-lista.csv.';
+    ui('msg').textContent = note + 'Pobrano ' + rows.size + ' pozycji.';
   } catch (e) {
     ui('msg').textContent = 'Błąd: ' + e.message;
-    if (rows.size) saveCsv();
   } finally {
     // The link is packed in advance: a popup is allowed only straight from a click.
     if (rows.size) {
+      ui('csv').hidden = false;
+      ui('csv').onclick = saveCsv;
       try {
         const packed = await new Response(new Blob([buildCsv()]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
         const dataUrl = await new Promise((ok, fail) => {
@@ -282,7 +283,7 @@
         const link = DUPLICATES_URL + '#kindle=' + dataUrl.slice(dataUrl.indexOf(',') + 1);
         ui('dup').hidden = false;
         ui('dup').onclick = () => window.open(link, '_blank', 'noopener');
-      } catch (e) { /* the CSV file is still saved */ }
+      } catch (e) { /* the CSV can still be saved */ }
     }
     window.__kindleExport = false;
     finished = true;
