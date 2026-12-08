@@ -16,7 +16,7 @@
   const RETRIES = 3;
   // Page that finds duplicates; it reads the list from #kindle=<gzip, base64>.
   // The part after # never reaches the server.
-  const DUPLICATES_URL = 'https://blaut.biz/duplikaty.html';
+  const DUPLICATES_URL = 'https://blaut.biz/dup/';
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const waitFor = async (test, ms) => {
