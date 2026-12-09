@@ -9,12 +9,14 @@
     --bg: #f6f5f2; --card: #ffffff; --text: #1d1d1f; --muted: #6b6b70;
     --border: #e2e0da; --accent: #c45a1a; --accent-text: #fff;
     --hi: #fff3d6; --ok: #2f7d4f; --warn: #a15c00;
+    --done: #2f6db5; --head: #f1efe9;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #17171a; --card: #222226; --text: #ececee; --muted: #9a9aa2;
       --border: #34343a; --accent: #e07a3a; --accent-text: #111;
       --hi: #3a3220; --ok: #6cc08f; --warn: #e3a35a;
+      --done: #7aaef0; --head: #2b2b30;
     }
   }
   * { box-sizing: border-box; }
@@ -38,20 +40,25 @@
   #drop { border: 2px dashed var(--border); border-radius: 10px; padding: 18px; text-align: center; color: var(--muted); }
   #drop.over { border-color: var(--accent); color: var(--text); }
   .stats { color: var(--muted); }
-  .group { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+  .group { background: var(--card); border: 1px solid var(--border); border-left: 5px solid var(--accent); border-radius: 10px;
+    margin-bottom: 24px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .group.was-opened { border-left-color: var(--done); }
+  .group.decided { border-left-color: var(--border); }
   .ghead { display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    padding: 8px 14px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+    padding: 8px 14px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--muted); background: var(--head); }
+  .gnum { font-size: 15px; font-weight: 700; color: var(--text); margin-right: 12px; }
   .score { font-weight: 700; color: var(--text); }
   .tag { font-size: 12px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--border); margin-left: 6px; }
   .tag.exact { color: var(--ok); border-color: var(--ok); }
   .tag.vol { color: var(--warn); border-color: var(--warn); }
-  .search { display: flex; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--hi); }
+  .search { display: flex; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .btn.outline { color: var(--accent); border-color: var(--accent); font-weight: 600; }
   .search input { flex: 1; min-width: 0; font: inherit; padding: 6px 10px; border-radius: 7px;
     border: 1px solid var(--border); background: var(--card); color: var(--text); }
   table { width: 100%; border-collapse: collapse; }
   td { padding: 8px 14px; vertical-align: top; border-top: 1px solid var(--border); }
   tr:first-child td { border-top: 0; }
-  .t { font-weight: 600; }
+  .t { font-weight: 600; font-size: 16px; }
   .a { color: var(--muted); }
   .meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
   .act { text-align: right; width: 1%; white-space: nowrap; }
@@ -100,6 +107,11 @@
   @media (max-width: 640px) { .files2 { grid-template-columns: 1fr; } }
   .tag.notdup { color: var(--muted); }
   .tag.resolved { color: var(--ok); border-color: var(--ok); }
+  .tag.opened { color: var(--done); border-color: var(--done); font-weight: 600; }
+  #openBar { position: sticky; top: 0; z-index: 5; border-color: var(--accent); box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+  #stats { font-weight: 600; color: var(--text); }
+  #batch { width: 4.5em; font: inherit; padding: 4px 6px; border-radius: 7px; border: 1px solid var(--border); background: var(--card); color: var(--text); }
+  #resetOpened { padding: 3px 9px; font-size: 13px; }
   .gbtns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   @media (max-width: 640px) {
     td.meta { display: none; }
@@ -135,11 +147,17 @@
       <label><input type="checkbox" id="showResolved"> pokaż rozwiązane</label>
       <input type="search" id="q" placeholder="Filtruj po tytule/autorze…">
     </div>
-    <div class="row" style="margin-top:8px">
+  </div>
+
+  <div class="panel" id="openBar" hidden>
+    <div class="row">
       <span class="stats" id="stats"></span>
-      <button class="primary" id="openAll" title="Otwiera wyszukiwanie Amazon dla każdej widocznej grupy „do sprawdzenia” w osobnej karcie">Otwórz wszystkie na Amazon ↗</button>
+      <label title="Ile kart otworzyć jednym kliknięciem">Po <input type="number" id="batch" min="1" max="100" value="10"> naraz</label>
+      <button class="primary" id="openAll" title="Otwiera wyszukiwanie Amazon dla kolejnych widocznych grup „do sprawdzenia”, każdą w osobnej karcie">Otwórz następne na Amazon ↗</button>
+      <span class="stats" id="openedInfo"></span>
+      <button id="resetOpened" hidden title="Zapomnij, które grupy zostały już otwarte">od nowa</button>
     </div>
-    <div class="hint" id="openAllHint">Wymaga zezwolenia na wyskakujące okna dla tej strony (Brave: ikona w pasku adresu → „Zawsze zezwalaj na wyskakujące okna”), inaczej otworzy się tylko pierwsza karta.</div>
+    <div class="hint" id="openAllHint">Otwiera kolejne grupy od góry listy. Potrzebna zgoda na wyskakujące okna (Brave: ikona w pasku adresu → „Zawsze zezwalaj na wyskakujące okna”), inaczej otworzy się tylko pierwsza karta.</div>
   </div>
 
   <div class="panel row" id="decisions">
@@ -444,6 +462,8 @@ function commonPhrase(titles) {
 if (typeof document !== 'undefined') {
   const $ = id => document.getElementById(id);
   let books = [], allPairs = [];
+  let shown = [];             // grupy widoczne na liście (ostatni render)
+  const opened = new Set();   // klucze grup otwartych na Amazon w tej sesji
   // Decyzje zapisywane per para książek ("A§B" → status), więc oceniona grupa nie wraca,
   // gdy przy innym progu dołączy do niej kolejna, już oceniona pozycja.
   const SEP = '§';
@@ -483,6 +503,7 @@ if (typeof document !== 'undefined') {
   };
   saveDecisions();
   const bookKey = i => books[i].id || books[i].title + '|' + books[i].author;
+  const groupKey = g => [...g.members].map(bookKey).sort().join(SEP);
   const groupPairKeys = g => toPairs([[...g.members].map(bookKey).join(SEP)]);
   // Status grupy: null, jeśli któraś para nie ma decyzji; "rozwiązane" wygrywa przy mieszanych
   const groupStatus = g => {
@@ -497,7 +518,8 @@ if (typeof document !== 'undefined') {
     books = rowsToBooks(parseCSV(text));
     const t0 = performance.now();
     allPairs = findPairs(books, 0.6);
-    $('controls').hidden = false;
+    opened.clear();
+    $('controls').hidden = false; $('openBar').hidden = false;
     $('drop').querySelector('div').textContent = `Wczytano: ${name} — ${books.length} pozycji (analiza ${Math.round(performance.now() - t0)} ms)`;
     render();
   }
@@ -515,12 +537,12 @@ if (typeof document !== 'undefined') {
     groups = groups.filter(g => !g.status || (g.status === 'notdup' && $('showNotdup').checked) || (g.status === 'resolved' && $('showResolved').checked));
     $('stats').textContent = `Do sprawdzenia: ${nOpen} grup` + (nNot ? ` · nie duplikat: ${nNot}` : '') + (nRes ? ` · rozwiązane: ${nRes}` : '');
 
-    const openGroups = groups.filter(g => !g.status);
-    $('openAll').disabled = !openGroups.length;
-    $('openAll').textContent = `Otwórz wszystkie na Amazon (${openGroups.length}) ↗`;
+    shown = groups;
+    updateOpenAll();
     if (!groups.length) { $('results').innerHTML = '<div class="empty">Brak duplikatów przy tych ustawieniach.</div>'; return; }
     $('results').innerHTML = groups.map((g, gi) => {
-      const tags = (g.status ? `<span class="tag ${g.status}">${STATUS[g.status]}</span>` : '') + (g.exact ? '<span class="tag exact">identyczne</span>' : '') +
+      const tags = (g.status ? `<span class="tag ${g.status}">${STATUS[g.status]}</span>` : '') +
+        (!g.status && opened.has(groupKey(g)) ? OPENED_TAG : '') + (g.exact ? '<span class="tag exact">identyczne</span>' : '') +
         (g.pairs.every(p => p.subset) ? '<span class="tag">tytuł zawiera się w innym</span>' : '') +
         (g.pairs.some(p => p.diffVol) ? '<span class="tag vol">różne numery tomów?</span>' : '');
       const members = [...g.members].sort((a, b) => books[a].title.localeCompare(books[b].title));
@@ -535,11 +557,12 @@ if (typeof document !== 'undefined') {
         ? `<button data-decide="${gi}" data-status="">Cofnij decyzję</button>`
         : `<button data-decide="${gi}" data-status="notdup">To nie duplikat</button>
            <button data-decide="${gi}" data-status="resolved">Rozwiązane (usunięty)</button>`;
-      return `<div class="group${g.status ? ' decided' : ' open'}">
-        <div class="ghead"><span>Podobieństwo <span class="score">${Math.round(g.score * 100)}%</span>${tags}</span>
+      const wasOpened = !g.status && opened.has(groupKey(g));
+      return `<div class="group${g.status ? ' decided' : ' open'}${wasOpened ? ' was-opened' : ''}" data-gi="${gi}">
+        <div class="ghead"><span><span class="gnum">Grupa ${gi + 1}</span>Podobieństwo <span class="score">${Math.round(g.score * 100)}%</span>${tags}</span>
         <span class="gbtns">${btns}</span></div>
         <div class="search"><input type="text" value="${esc(phrase)}" title="Wspólna fraza — możesz ją poprawić">
-        <button class="primary" data-search>Szukaj wszystkich na Amazon ↗</button></div>
+        <a class="btn outline" data-search target="_blank" rel="noopener noreferrer" href="${esc(AMAZON_URL(phrase))}" title="Otwiera wyszukiwanie tej frazy na Amazon (działa też środkowy przycisk myszy)">Szukaj na Amazon ↗</a></div>
         <table>${rows}</table></div>`;
     }).join('');
     $('results').onclick = e => {
@@ -550,24 +573,66 @@ if (typeof document !== 'undefined') {
         saveDecisions(); render();
       }
       if (c) { navigator.clipboard?.writeText(c.dataset.copy); c.textContent = '✓'; setTimeout(() => c.textContent = '⧉', 1000); }
-      if (s) { const v = s.previousElementSibling.value.trim(); if (v) window.open(AMAZON_URL(v), '_blank', 'noopener'); }
+      // Link otwiera przeglądarka (także środkowym przyciskiem i z Ctrl); tu tylko oznaczamy grupę
+      if (s) { if (s.previousElementSibling.value.trim()) markOpened(+s.closest('.group').dataset.gi); else e.preventDefault(); }
+    };
+    $('results').onauxclick = e => {
+      const s = e.button === 1 && e.target.closest('[data-search]');
+      if (s && s.previousElementSibling.value.trim()) markOpened(+s.closest('.group').dataset.gi);
+    };
+    $('results').oninput = e => {
+      if (e.target.matches('.search input')) e.target.nextElementSibling.href = AMAZON_URL(e.target.value.trim());
     };
     $('results').onkeydown = e => {
       if (e.key === 'Enter' && e.target.matches('.search input')) e.target.nextElementSibling.click();
     };
   }
 
-  $('openAll').onclick = () => {
-    // Frazy z pól (uwzględnia ręczne poprawki), bez powtórzeń
-    const phrases = [...new Set([...document.querySelectorAll('#results .group.open .search input')]
-      .map(i => i.value.trim()).filter(Boolean))];
-    if (!phrases.length) return;
-    if (phrases.length > 15 && !confirm(`Otworzyć ${phrases.length} kart z wynikami Amazon?`)) return;
+  const OPENED_TAG = '<span class="tag opened">otwarto</span>';
+  const batchSize = () => Math.max(1, Math.min(100, Math.floor(+$('batch').value) || 10));
+  // Grupy do sprawdzenia w kolejności z listy, jeszcze nieotwarte
+  const pendingGroups = () => shown.map((g, gi) => ({ g, gi })).filter(({ g }) => !g.status && !opened.has(groupKey(g)));
+  function updateOpenAll() {
+    const total = shown.filter(g => !g.status).length, left = pendingGroups().length, done = total - left;
+    const k = Math.min(batchSize(), left);
+    $('openAll').disabled = !left;
+    $('openAll').textContent = !total ? 'Otwórz na Amazon ↗' : !left ? 'Wszystkie otwarte'
+      : k === 1 ? `Otwórz ${done ? 'ostatnią' : 'jedną'} na Amazon ↗`
+      : `Otwórz ${left <= batchSize() && done ? 'ostatnie' : 'następne'} ${k} na Amazon ↗`;
+    $('openedInfo').textContent = total ? `otwarto ${done} z ${total}` : '';
+    $('resetOpened').hidden = !opened.size;
+  }
+  function markOpened(gi) {
+    const g = shown[gi]; if (!g || g.status) return;
+    opened.add(groupKey(g));
+    const box = document.querySelector(`#results .group[data-gi="${gi}"]`);
+    box?.classList.add('was-opened');
+    const head = box?.querySelector('.ghead > span');
+    if (head && !head.querySelector('.tag.opened')) head.querySelector('.score').insertAdjacentHTML('afterend', OPENED_TAG);
+    updateOpenAll();
+  }
+
+  function openNext() {
+    // Kolejna porcja grup; frazy z pól (uwzględnia ręczne poprawki), bez powtórzeń
+    const batch = pendingGroups().slice(0, batchSize());
+    const seen = new Set(), todo = [];
+    for (const { gi } of batch) {
+      const v = document.querySelector(`#results .group[data-gi="${gi}"] .search input`)?.value.trim();
+      if (!v) continue;
+      if (!seen.has(v)) { seen.add(v); todo.push({ gi, v }); } else markOpened(gi);
+    }
     let blocked = 0;
     // Bez 'noopener' — tylko wtedy window.open zwraca okno i da się wykryć blokadę
-    phrases.forEach(v => { const w = window.open(AMAZON_URL(v), '_blank'); if (w) w.opener = null; else blocked++; });
-    if (blocked) alert(`Przeglądarka zablokowała ${blocked} z ${phrases.length} kart.\n\nZezwól tej stronie na wyskakujące okna (Brave: ikona zablokowanych okien w pasku adresu → „Zawsze zezwalaj”) i kliknij ponownie.`);
-  };
+    for (const { gi, v } of todo) {
+      const w = window.open(AMAZON_URL(v), '_blank');
+      if (w) { w.opener = null; markOpened(gi); } else blocked++;
+    }
+    if (blocked) alert(`Przeglądarka zablokowała ${blocked} z ${todo.length} kart.\n\nZezwól tej stronie na wyskakujące okna (Brave: ikona zablokowanych okien w pasku adresu → „Zawsze zezwalaj”) i kliknij ponownie — zablokowane grupy otworzą się wtedy jako pierwsze.`);
+  }
+  $('openAll').onclick = openNext;
+  $('openAll').onauxclick = e => { if (e.button === 1) { e.preventDefault(); openNext(); } };
+  $('batch').oninput = updateOpenAll;
+  $('resetOpened').onclick = () => { opened.clear(); render(); };
 
   $('exportDec').onclick = () => {
     const data = { app: 'duplikaty-ksiazek', version: 3, exported: new Date().toISOString(),
